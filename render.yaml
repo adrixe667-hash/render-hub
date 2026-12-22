@@ -1,0 +1,25 @@
+# Blueprint de Render. Un solo servicio web para no pasar de las 750 h/mes gratis.
+services:
+  - type: web
+    name: render-hub
+    runtime: node
+    plan: free
+    buildCommand: "node --test test/*.test.js"
+    startCommand: node src/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: TZ
+        value: America/Merida
+      - key: NODE_VERSION
+        value: "24"
+      # Secretos: se definen en Render (sync: false), nunca en el repo.
+      - { key: HUB_API_TOKEN, sync: false }
+      - { key: WHATSAPP_VERIFY_TOKEN, sync: false }
+      - { key: WHATSAPP_APP_SECRET, sync: false }
+      - { key: WA_PROXY_SECRET, sync: false }
+      - { key: N8N_WHATSAPP_URL, sync: false }
+      - { key: TELEGRAM_WEBHOOK_SECRET, sync: false }
+      - { key: N8N_TELEGRAM_URL, sync: false }
+      - { key: TOMTOM_API_KEY, sync: false }
+      - { key: ALLOWED_ORIGINS, sync: false }
+      - { key: STATUS_TARGETS, sync: false }

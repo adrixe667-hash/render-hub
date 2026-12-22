@@ -1,0 +1,35 @@
+name: Build and Push GHCR Image
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unit tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node --test test/*.test.js
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/adrixe667-hash/render-hub:latest
+            ghcr.io/adrixe667-hash/render-hub:${{ github.sha }}
