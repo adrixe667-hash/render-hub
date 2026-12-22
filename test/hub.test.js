@@ -133,3 +133,27 @@ test("status: agrega estados y 503 si alguno cae", async () => {
   h.close();
 });
 
+
+test("whatsapp: filtra recibos status-only de Meta sin golpear n8n y actualiza stats", async () => {
+  const env = {
+    WHATSAPP_VERIFY_TOKEN: "vt",
+    WHATSAPP_APP_SECRET: "sec",
+    N8N_WHATSAPP_URL: "https://n8n.test/wa",
+  };
+  const h = await start(env);
+  const statusOnly = JSON.stringify({
+    object: "whatsapp_business_account",
+    entry: [{ changes: [{ value: { statuses: [{ id: "w1", status: "delivered" }] } }] }],
+  });
+  const r = await fetch(h.base + "/webhooks/whatsapp", {
+    method: "POST",
+    body: statusOnly,
+    headers: { "x-hub-signature-256": sign(statusOnly, "sec") },
+  });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { ok: true, skipped: "status_only" });
+  assert.equal(h.calls.length, 0, "no reenvia recibos sin mensajes a n8n");
+  const health = await (await fetch(h.base + "/health")).json();
+  assert.equal(health.stats.whatsapp.skipped, 1);
+  h.close();
+});

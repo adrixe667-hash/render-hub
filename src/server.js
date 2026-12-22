@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { handleWebhooks } from "./routes/webhooks.js";
+import { createWebhooksHandler } from "./routes/webhooks.js";
 import { handlePdf } from "./routes/pdf.js";
 import { createMapsHandler } from "./routes/maps.js";
 import { createStatusHandler } from "./routes/status.js";
@@ -39,6 +39,11 @@ function send(res, status, payload, type = "application/json", extra = {}) {
 }
 
 export function createApp(cfg) {
+  const stats = {
+    whatsapp: { ok: 0, skipped: 0, err: 0 },
+    telegram: { ok: 0, err: 0 },
+  };
+  const webhooks = createWebhooksHandler(stats);
   const maps = createMapsHandler();
   const status = createStatusHandler();
   return createServer(async (req, res) => {
@@ -47,8 +52,8 @@ export function createApp(cfg) {
     const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s) => s.trim()).filter(Boolean);
     const ip = xff.at(-1) || req.socket.remoteAddress || "?";
     try {
-      if (url.pathname === "/health") return send(res, 200, { ok: true });
-      if (url.pathname.startsWith("/webhooks/")) return await handleWebhooks(cfg, req, res, url, readBody, send);
+      if (url.pathname === "/health") return send(res, 200, { ok: true, stats });
+      if (url.pathname.startsWith("/webhooks/")) return await webhooks(cfg, req, res, url, readBody, send);
       if (url.pathname.startsWith("/pdf/")) return await handlePdf(cfg, req, res, url, readBody, send);
       if (url.pathname.startsWith("/maps/")) return await maps(cfg, req, res, url, readBody, send, ip);
       if (url.pathname === "/status") return await status(cfg, req, res, url, readBody, send);
